@@ -361,17 +361,47 @@ def render_projects(repos: list[dict]) -> str:
 """
 
 
+ISO_PALETTE = {
+    "FIRST_QUARTILE": ("#196127", "#0e4429", "#092e1c"),
+    "SECOND_QUARTILE": ("#26a641", "#006d32", "#004c23"),
+    "THIRD_QUARTILE": ("#39d353", "#26a641", "#19752b"),
+    "FOURTH_QUARTILE": ("#56e86f", "#39d353", "#239a3b"),
+}
+
+
 def render_activity(weeks: list[dict], cur_streak: int, best_streak: int, total_year: int) -> str:
-    cells = []
-    for wi, week in enumerate(weeks[-26:]):
+    recent = weeks[-26:]
+    max_count = max(
+        (d["contributionCount"] for w in recent for d in w["contributionDays"]),
+        default=1,
+    ) or 1
+    dx, dy = 10.5, 5.25
+    ox, oy = 115.0, 66.0
+    blocks = []
+    for wi, week in enumerate(recent):
         for di, day in enumerate(week["contributionDays"]):
-            fill = LEVEL_COLORS.get(day["contributionLevel"], "#1b222c")
-            cells.append(f'<rect x="{wi * 15}" y="{di * 15}" width="12" height="12" rx="2" fill="{fill}" />')
-    grid_svg = "\n    ".join(cells)
+            x = ox + (wi - di) * dx
+            y = oy + (wi + di) * dy
+            count = day["contributionCount"]
+            if count <= 0:
+                pts = f"{x:.1f},{y:.1f} {x+dx:.1f},{y+dy:.1f} {x:.1f},{y+2*dy:.1f} {x-dx:.1f},{y+dy:.1f}"
+                blocks.append(f'<polygon points="{pts}" fill="#1b222c" stroke="#21262d" stroke-width="0.6" />')
+                continue
+            h = 6.0 + 40.0 * (count / max_count)
+            top_c, left_c, right_c = ISO_PALETTE.get(day["contributionLevel"], ISO_PALETTE["FIRST_QUARTILE"])
+            top_pts = f"{x:.1f},{y-h:.1f} {x+dx:.1f},{y+dy-h:.1f} {x:.1f},{y+2*dy-h:.1f} {x-dx:.1f},{y+dy-h:.1f}"
+            left_pts = f"{x-dx:.1f},{y+dy-h:.1f} {x:.1f},{y+2*dy-h:.1f} {x:.1f},{y+2*dy:.1f} {x-dx:.1f},{y+dy:.1f}"
+            right_pts = f"{x:.1f},{y+2*dy-h:.1f} {x+dx:.1f},{y+dy-h:.1f} {x+dx:.1f},{y+dy:.1f} {x:.1f},{y+2*dy:.1f}"
+            blocks.append(
+                f'<polygon points="{left_pts}" fill="{left_c}" />'
+                f'<polygon points="{right_pts}" fill="{right_c}" />'
+                f'<polygon points="{top_pts}" fill="{top_c}" />'
+            )
+    grid_svg = "\n    ".join(blocks)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 250" width="840" height="250">
   <rect x="1" y="1" width="838" height="248" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
   <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; ACTIVITY</text>
-  <g transform="translate(28, 72)">
+  <g>
     {grid_svg}
   </g>
   <text x="488" y="80" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">CURRENT STREAK</text>
