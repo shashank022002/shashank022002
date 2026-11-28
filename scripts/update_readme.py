@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import base64
 import html
 import json
+import math
 import os
 from pathlib import Path
 import urllib.request
@@ -25,6 +26,7 @@ query($login: String!) {
         name
         description
         stargazerCount
+        isPrivate
         url
         pushedAt
         primaryLanguage { name color }
@@ -51,6 +53,7 @@ query($login: String!) {
     }
     contributionsCollection {
       totalCommitContributions
+      restrictedContributionsCount
       totalPullRequestContributions
       contributionCalendar {
         totalContributions
@@ -152,6 +155,29 @@ def wrap_text(text: str, width: int = 34, max_lines: int = 3) -> list[str]:
 
 
 def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
+    ist = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    is_day = 6 <= ist.hour < 18
+    sky_color = "#6ab7ff" if is_day else "#0c1428"
+    sky_details = (
+        '<rect x="42" y="72" width="22" height="10" fill="#ffffff" />'
+        '<rect x="48" y="66" width="12" height="8" fill="#ffffff" />'
+        '<rect x="170" y="62" width="28" height="28" fill="#f7d547" />'
+        '<rect x="164" y="68" width="40" height="16" fill="#f7d547" />'
+        '<rect x="176" y="56" width="16" height="40" fill="#f7d547" />'
+        if is_day
+        else '<rect x="172" y="60" width="22" height="22" fill="#f5ecd7" />'
+        '<rect x="52" y="62" width="5" height="5" fill="#ffffff" />'
+        '<rect x="88" y="88" width="4" height="4" fill="#ffffff" />'
+        '<rect x="150" y="142" width="5" height="5" fill="#ffffff" />'
+        '<rect x="68" y="156" width="4" height="4" fill="#ffffff" />'
+    )
+    hr_ang = math.radians(((ist.hour % 12) + ist.minute / 60.0) * 30.0 - 90.0)
+    min_ang = math.radians(ist.minute * 6.0 - 90.0)
+    hx = 732.0 + 13.0 * math.cos(hr_ang)
+    hy = 60.0 + 13.0 * math.sin(hr_ang)
+    mx = 732.0 + 18.0 * math.cos(min_ang)
+    my = 60.0 + 18.0 * math.sin(min_ang)
+
     commit_rows = commits or ["$ git status: clean"]
     commit_svg = "\n      ".join(
         f'<text x="327" y="{117 + i * 14}">{html.escape(line)}</text>'
@@ -180,15 +206,11 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
     <rect x="0" y="370" width="840" height="3" fill="#2e2019" />
     <rect x="0" y="394" width="840" height="3" fill="#2e2019" />
     <rect x="30" y="42" width="198" height="156" fill="#0d1117" />
-    <rect x="38" y="50" width="86" height="64" fill="#6ab7ff" />
-    <rect x="134" y="50" width="86" height="64" fill="#6ab7ff" />
-    <rect x="38" y="122" width="86" height="66" fill="#6ab7ff" />
-    <rect x="134" y="122" width="86" height="66" fill="#6ab7ff" />
-    <rect x="42" y="72" width="22" height="10" fill="#ffffff" />
-    <rect x="48" y="66" width="12" height="8" fill="#ffffff" />
-    <rect x="170" y="62" width="28" height="28" fill="#f7d547" />
-    <rect x="164" y="68" width="40" height="16" fill="#f7d547" />
-    <rect x="176" y="56" width="16" height="40" fill="#f7d547" />
+    <rect x="38" y="50" width="86" height="64" fill="{sky_color}" />
+    <rect x="134" y="50" width="86" height="64" fill="{sky_color}" />
+    <rect x="38" y="122" width="86" height="66" fill="{sky_color}" />
+    <rect x="134" y="122" width="86" height="66" fill="{sky_color}" />
+    {sky_details}
     <rect x="22" y="198" width="214" height="12" fill="#6c4932" />
     <rect x="136" y="294" width="44" height="36" fill="#8b4f2b" />
     <rect x="130" y="286" width="56" height="10" fill="#a05d34" />
@@ -201,8 +223,8 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
     <text x="427" y="52" text-anchor="middle" dominant-baseline="central" font-family="'Courier New', Consolas, monospace" font-size="28" font-weight="bold" letter-spacing="2" fill="#1b1815">{html.escape(name.upper())}</text>
     <circle cx="732" cy="60" r="27" fill="#0d1117" />
     <circle cx="732" cy="60" r="23" fill="#f5ecd7" />
-    <line x1="732" y1="60" x2="720" y2="50" stroke="#1b1815" stroke-width="3" />
-    <line x1="732" y1="60" x2="744" y2="48" stroke="#1b1815" stroke-width="3" />
+    <line x1="732" y1="60" x2="{hx:.1f}" y2="{hy:.1f}" stroke="#1b1815" stroke-width="3" stroke-linecap="round" />
+    <line x1="732" y1="60" x2="{mx:.1f}" y2="{my:.1f}" stroke="#1b1815" stroke-width="2" stroke-linecap="round" />
     <rect x="646" y="160" width="168" height="12" fill="#6c4932" />
     <rect x="646" y="228" width="168" height="12" fill="#6c4932" />
     {books_svg}
@@ -254,12 +276,13 @@ def render_about(name: str, bio: str, followers: int, repo_count: int, stars: in
 """
 
 
-def render_stats(commits: int, prs: int, stars: int, best_streak: int) -> str:
+def render_stats(commits: int, prs: int, repos: int, stars: int, best_streak: int) -> str:
     cols = [
         (28, str(commits), "COMMITS"),
-        (234, str(prs), "PULL REQS"),
-        (440, str(stars), "STARS"),
-        (646, f"{best_streak}D", "BEST STREAK"),
+        (190, str(prs), "PULL REQS"),
+        (352, str(repos), "REPOS"),
+        (514, str(stars), "STARS"),
+        (676, f"{best_streak}D", "BEST STREAK"),
     ]
     items = "\n  ".join(
         f'<text x="{x}" y="38" font-family="\'Courier New\', Consolas, monospace" font-size="24" font-weight="bold" fill="#ffffff">{val}</text>\n'
@@ -370,6 +393,9 @@ ISO_PALETTE = {
 
 
 def render_activity(weeks: list[dict], cur_streak: int, best_streak: int, total_year: int) -> str:
+    all_counts = [d["contributionCount"] for w in weeks for d in w["contributionDays"]]
+    active_days = sum(1 for c in all_counts if c > 0)
+    busiest_day = max(all_counts, default=0)
     recent = weeks[-26:]
     max_count = max(
         (d["contributionCount"] for w in recent for d in w["contributionDays"]),
@@ -421,10 +447,14 @@ def render_activity(weeks: list[dict], cur_streak: int, best_streak: int, total_
   </g>
   <text x="488" y="80" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">CURRENT STREAK</text>
   <text x="488" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{cur_streak} days</text>
-  <text x="488" y="136" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">BEST STREAK</text>
-  <text x="488" y="162" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{best_streak} days</text>
-  <text x="488" y="192" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">THIS YEAR</text>
-  <text x="488" y="218" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{total_year}</text>
+  <text x="488" y="138" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">BEST STREAK</text>
+  <text x="488" y="164" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{best_streak} days</text>
+  <text x="488" y="196" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">THIS YEAR</text>
+  <text x="488" y="222" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{total_year}</text>
+  <text x="664" y="80" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">ACTIVE DAYS</text>
+  <text x="664" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#39d353">{active_days} days</text>
+  <text x="664" y="138" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">BUSIEST DAY</text>
+  <text x="664" y="164" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#39d353">{busiest_day}</text>
 </svg>
 """
 
@@ -436,24 +466,26 @@ def main() -> None:
 
     name = user.get("name") or login
     repos = user["repositories"]["nodes"]
-    top_repos = repos[:4]
     stars = sum(r["stargazerCount"] for r in repos)
     langs = list(dict.fromkeys(r["primaryLanguage"]["name"] for r in repos if r.get("primaryLanguage")))
     contribs = user["contributionsCollection"]
+    total_commits = contribs["totalCommitContributions"] + contribs["restrictedContributionsCount"]
     cal = contribs["contributionCalendar"]
     cur_streak, best_streak = compute_streaks(cal["weeks"])
-    commits = extract_commits(repos)
+    public_repos = [r for r in repos if not r.get("isPrivate")]
+    top_repos = public_repos[:4]
+    commits = extract_commits(public_repos)
     avatar_uri = fetch_avatar_data_uri(user.get("avatarUrl", ""))
     ver = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
     ASSETS.mkdir(exist_ok=True)
     (ASSETS / "banner.svg").write_text(render_banner(name, commits, langs), encoding="utf-8")
     (ASSETS / "about.svg").write_text(
-        render_about(name, user.get("bio") or f"Working on {top_repos[0]['name']} right now." if top_repos else "", user["followers"]["totalCount"], user["repositories"]["totalCount"], stars, avatar_uri),
+        render_about(name, user.get("bio") or (f"Working on {top_repos[0]['name']} right now." if top_repos else ""), user["followers"]["totalCount"], user["repositories"]["totalCount"], stars, avatar_uri),
         encoding="utf-8",
     )
     (ASSETS / "stats.svg").write_text(
-        render_stats(contribs["totalCommitContributions"], contribs["totalPullRequestContributions"], stars, best_streak),
+        render_stats(total_commits, contribs["totalPullRequestContributions"], user["repositories"]["totalCount"], stars, best_streak),
         encoding="utf-8",
     )
     (ASSETS / "activity.svg").write_text(
