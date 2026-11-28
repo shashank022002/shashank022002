@@ -19,19 +19,8 @@ The monitor scrolls my latest commits; the shelf holds a book for each language 
 </p>
 
 <p align="center">
-  <a href="https://github.com/shashank022002/shashank022002">
-    <img src="./assets/project-shashank022002.svg" alt="shashank022002" width="49%" />
-  </a>
-  <a href="https://github.com/shashank022002/industrial_copilot">
-    <img src="./assets/project-industrial_copilot.svg" alt="industrial_copilot" width="49%" />
-  </a>
-  <br />
-  <a href="https://github.com/shashank022002/important_algorithm">
-    <img src="./assets/project-important_algorithm.svg" alt="important_algorithm" width="49%" />
-  </a>
-  <a href="https://github.com/shashank022002/testrepo">
-    <img src="./assets/project-testrepo.svg" alt="testrepo" width="49%" />
-  </a>
+  <a href="https://github.com/shashank022002/shashank022002"><img src="./assets/project-1.svg" alt="shashank022002" width="49%" /></a><a href="https://github.com/shashank022002/design_manufacturing_pipeline"><img src="./assets/project-2.svg" alt="design_manufacturing_pipeline" width="49%" /></a><br />
+  <a href="https://github.com/shashank022002/company-chatbot"><img src="./assets/project-3.svg" alt="company-chatbot" width="49%" /></a><a href="https://github.com/shashank022002/practice-set-project"><img src="./assets/project-4.svg" alt="practice-set-project" width="49%" /></a>
 </p>
 
 <p align="center">

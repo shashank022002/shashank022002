@@ -1,0 +1,386 @@
+"""Fetch live GitHub profile data via GraphQL/REST and render profile SVGs."""
+
+from datetime import date, timedelta
+import html
+import json
+import os
+from pathlib import Path
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "assets"
+
+QUERY = """
+query($login: String!) {
+  user(login: $login) {
+    name
+    login
+    bio
+    followers { totalCount }
+    repositories(first: 100, ownerAffiliations: OWNER, isFork: false, orderBy: {field: PUSHED_AT, direction: DESC}) {
+      totalCount
+      nodes {
+        name
+        description
+        stargazerCount
+        url
+        primaryLanguage { name color }
+      }
+    }
+    contributionsCollection {
+      totalCommitContributions
+      totalPullRequestContributions
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            date
+            contributionCount
+            contributionLevel
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+LEVEL_COLORS = {
+    "NONE": "#1b222c",
+    "FIRST_QUARTILE": "#0e4429",
+    "SECOND_QUARTILE": "#006d32",
+    "THIRD_QUARTILE": "#26a641",
+    "FOURTH_QUARTILE": "#39d353",
+}
+
+
+def api_request(url: str, token: str, payload: dict | None = None) -> dict | list:
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "profile-readme-updater",
+    }
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_commits(login: str, token: str) -> list[str]:
+    try:
+        events = api_request(f"https://api.github.com/users/{login}/events/public?per_page=30", token)
+    except Exception:
+        return []
+    lines = []
+    for ev in events:
+        if ev.get("type") != "PushEvent":
+            continue
+        repo = ev.get("repo", {}).get("name", "").split("/")[-1]
+        for commit in ev.get("payload", {}).get("commits", []):
+            msg = commit.get("message", "").splitlines()[0]
+            lines.append(f"{repo}: {msg}"[:42])
+            if len(lines) >= 7:
+                return lines
+    return lines
+
+
+def compute_streaks(weeks: list[dict]) -> tuple[int, int]:
+    days = {
+        date.fromisoformat(d["date"]): d["contributionCount"]
+        for w in weeks
+        for d in w["contributionDays"]
+    }
+    if not days:
+        return 0, 0
+    best = cur = 0
+    for d in sorted(days):
+        cur = cur + 1 if days[d] > 0 else 0
+        best = max(best, cur)
+
+    today = date.today()
+    cursor = today if days.get(today, 0) > 0 else today - timedelta(days=1)
+    current = 0
+    while days.get(cursor, 0) > 0:
+        current += 1
+        cursor -= timedelta(days=1)
+    return current, best
+
+
+def wrap_text(text: str, width: int = 36, max_lines: int = 3) -> list[str]:
+    words = (text or "A project in progress.").split()
+    lines, cur = [], ""
+    for w in words:
+        if len(cur) + len(w) + (1 if cur else 0) <= width:
+            cur = f"{cur} {w}".strip()
+        else:
+            lines.append(cur)
+            cur = w
+            if len(lines) == max_lines:
+                break
+    if cur and len(lines) < max_lines:
+        lines.append(cur)
+    return lines[:max_lines]
+
+
+def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
+    commit_rows = commits or ["$ git status: clean"]
+    commit_svg = "\n      ".join(
+        f'<text x="327" y="{117 + i * 14}">{html.escape(line)}</text>'
+        for i, line in enumerate(commit_rows[:7])
+    )
+    book_palette = ["#d94234", "#3b78d8", "#7c4dff", "#f7d547", "#39d353", "#e86a5e"]
+    book_count = max(1, min(len(languages), 6))
+    books_svg = "\n    ".join(
+        f'<rect x="{652 + i * 26}" y="{116 + (i % 3) * 4}" width="22" height="{44 - (i % 3) * 4}" fill="{book_palette[i]}" />'
+        for i in range(book_count)
+    )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420" shape-rendering="crispEdges">
+  <defs>
+    <clipPath id="roomClip"><rect x="0" y="0" width="840" height="420" rx="10" /></clipPath>
+    <pattern id="wallpaper" width="40" height="420" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="20" height="420" fill="#182032" />
+      <rect x="20" y="0" width="20" height="420" fill="#1d263b" />
+    </pattern>
+  </defs>
+  <g clip-path="url(#roomClip)">
+    <rect x="0" y="0" width="840" height="324" fill="url(#wallpaper)" />
+    <rect x="0" y="324" width="840" height="96" fill="#3a2920" />
+    <rect x="0" y="324" width="840" height="6" fill="#4f372a" />
+    <rect x="0" y="346" width="840" height="3" fill="#2e2019" />
+    <rect x="0" y="370" width="840" height="3" fill="#2e2019" />
+    <rect x="0" y="394" width="840" height="3" fill="#2e2019" />
+    <rect x="30" y="42" width="198" height="156" fill="#0d1117" />
+    <rect x="38" y="50" width="86" height="64" fill="#6ab7ff" />
+    <rect x="134" y="50" width="86" height="64" fill="#6ab7ff" />
+    <rect x="38" y="122" width="86" height="66" fill="#6ab7ff" />
+    <rect x="134" y="122" width="86" height="66" fill="#6ab7ff" />
+    <rect x="42" y="72" width="22" height="10" fill="#ffffff" />
+    <rect x="48" y="66" width="12" height="8" fill="#ffffff" />
+    <rect x="170" y="62" width="28" height="28" fill="#f7d547" />
+    <rect x="164" y="68" width="40" height="16" fill="#f7d547" />
+    <rect x="176" y="56" width="16" height="40" fill="#f7d547" />
+    <rect x="22" y="198" width="214" height="12" fill="#6c4932" />
+    <rect x="136" y="294" width="44" height="36" fill="#8b4f2b" />
+    <rect x="130" y="286" width="56" height="10" fill="#a05d34" />
+    <rect x="155" y="226" width="8" height="60" fill="#329932" />
+    <rect x="128" y="246" width="27" height="12" fill="#329932" />
+    <rect x="163" y="236" width="28" height="12" fill="#329932" />
+    <rect x="163" y="264" width="28" height="12" fill="#329932" />
+    <rect x="148" y="220" width="14" height="10" fill="#3fb950" />
+    <rect x="240" y="38" width="340" height="44" fill="#f5ecd7" stroke="#0d1117" stroke-width="3" />
+    <text x="410" y="69" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="28" font-weight="bold" letter-spacing="2" fill="#1b1815">{html.escape(name.upper())}</text>
+    <circle cx="732" cy="60" r="27" fill="#0d1117" />
+    <circle cx="732" cy="60" r="23" fill="#f5ecd7" />
+    <line x1="732" y1="60" x2="720" y2="50" stroke="#1b1815" stroke-width="3" />
+    <line x1="732" y1="60" x2="744" y2="48" stroke="#1b1815" stroke-width="3" />
+    <rect x="646" y="160" width="168" height="12" fill="#6c4932" />
+    <rect x="646" y="228" width="168" height="12" fill="#6c4932" />
+    {books_svg}
+    <polygon points="240,248 258,142 320,142 338,248" fill="#2c3340" opacity="0.55" />
+    <rect x="268" y="124" width="42" height="18" fill="#e6c24c" />
+    <rect x="285" y="142" width="8" height="106" fill="#2c3340" />
+    <rect x="250" y="248" width="352" height="18" fill="#704c33" />
+    <rect x="266" y="266" width="18" height="64" fill="#5c3d28" />
+    <rect x="568" y="266" width="18" height="64" fill="#5c3d28" />
+    <rect x="312" y="96" width="230" height="134" fill="#3a4252" />
+    <rect x="320" y="104" width="214" height="118" fill="#0d161b" />
+    <rect x="412" y="230" width="30" height="14" fill="#4b5466" />
+    <rect x="380" y="242" width="94" height="6" fill="#5c667a" />
+    <g font-family="'Courier New', Consolas, monospace" font-size="9.5" fill="#5fd98a">
+      {commit_svg}
+      <text x="327" y="216" fill="#9be9a8">$ git log --oneline</text>
+    </g>
+    <rect x="530" y="220" width="24" height="28" fill="#e6e1d6" />
+    <rect x="554" y="226" width="7" height="14" fill="#e6e1d6" />
+    <rect x="422" y="268" width="60" height="12" fill="#2c3340" />
+    <rect x="448" y="280" width="8" height="44" fill="#2c3340" />
+    <rect x="434" y="320" width="36" height="8" fill="#2c3340" />
+    <rect x="668" y="308" width="56" height="20" fill="#d98a3c" />
+    <rect x="648" y="318" width="20" height="10" fill="#d98a3c" />
+    <rect x="708" y="294" width="24" height="20" fill="#d98a3c" />
+    <rect x="708" y="288" width="6" height="6" fill="#d98a3c" />
+    <rect x="726" y="288" width="6" height="6" fill="#d98a3c" />
+  </g>
+</svg>
+"""
+
+
+def render_about(name: str, bio: str, followers: int, repo_count: int, stars: int) -> str:
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 190" width="840" height="190">
+  <rect x="1" y="1" width="838" height="188" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; ABOUT</text>
+  <text x="28" y="84" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="800" fill="#ffffff">{html.escape(name)}</text>
+  <text x="28" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#c9d1d9">{html.escape(bio)}</text>
+  <text x="28" y="156" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#8b949e">{followers} followers  ·  {repo_count} repositories  ·  ★ {stars} stars</text>
+  <rect x="698" y="42" width="110" height="110" fill="#ffffff" />
+  <rect x="701" y="45" width="104" height="104" fill="#1b1448" />
+  <g shape-rendering="crispEdges">
+    <rect x="716" y="56" width="74" height="84" fill="#2c2266" />
+    <rect x="726" y="64" width="54" height="58" fill="#4f3b2b" />
+    <rect x="718" y="84" width="10" height="18" fill="#5e4633" />
+    <rect x="778" y="84" width="10" height="18" fill="#5e4633" />
+    <rect x="734" y="72" width="38" height="24" fill="#7a5c43" />
+    <rect x="736" y="96" width="34" height="24" fill="#c99b72" />
+    <rect x="738" y="82" width="10" height="8" fill="#111111" />
+    <rect x="758" y="82" width="10" height="8" fill="#111111" />
+    <rect x="741" y="84" width="4" height="4" fill="#ffffff" />
+    <rect x="761" y="84" width="4" height="4" fill="#ffffff" />
+    <rect x="732" y="92" width="12" height="14" fill="#2f6fed" opacity="0.75" />
+    <rect x="744" y="108" width="18" height="4" fill="#3a281c" />
+    <rect x="722" y="122" width="62" height="27" fill="#3b2b1e" />
+    <rect x="736" y="122" width="34" height="27" fill="#523d2c" />
+  </g>
+</svg>
+"""
+
+
+def render_stats(commits: int, prs: int, stars: int, best_streak: int) -> str:
+    cols = [
+        (28, str(commits), "COMMITS"),
+        (234, str(prs), "PULL REQS"),
+        (440, str(stars), "STARS"),
+        (646, f"{best_streak}D", "BEST STREAK"),
+    ]
+    items = "\n  ".join(
+        f'<text x="{x}" y="38" font-family="\'Courier New\', Consolas, monospace" font-size="24" font-weight="bold" fill="#ffffff">{val}</text>\n'
+        f'  <text x="{x}" y="58" font-family="\'Courier New\', Consolas, monospace" font-size="11.5" letter-spacing="1.2" fill="#8b949e">{label}</text>'
+        for x, val, label in cols
+    )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 76" width="840" height="76">
+  <rect x="1" y="1" width="838" height="74" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  {items}
+</svg>
+"""
+
+
+def render_project(repo: dict, idx: int) -> str:
+    is_blue = idx % 2 == 1
+    bg = "#173352" if is_blue else "#2d333b"
+    fg = "#4b9cf5" if is_blue else "#8b949e"
+    desc_lines = "\n  ".join(
+        f'<text x="132" y="{64 + i * 17}" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" font-size="12" fill="#8b949e">{html.escape(line)}</text>'
+        for i, line in enumerate(wrap_text(repo.get("description") or "A project in progress."))
+    )
+    lang = repo.get("primaryLanguage")
+    lang_svg = ""
+    if lang:
+        color = lang.get("color") or "#3572A5"
+        lang_svg = (
+            f'<circle cx="338" cy="134" r="4.5" fill="{html.escape(color)}" />\n'
+            f'  <text x="348" y="138" font-family="\'Courier New\', Consolas, monospace" font-size="11.5" fill="#8b949e">{html.escape(lang["name"])}</text>'
+        )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 160" width="412" height="160">
+  <rect x="1" y="1" width="410" height="158" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  <rect x="18" y="32" width="96" height="96" rx="6" fill="{bg}" />
+  <g fill="{fg}" shape-rendering="crispEdges">
+    <rect x="42" y="48" width="8" height="8" /><rect x="82" y="48" width="8" height="8" />
+    <rect x="50" y="56" width="8" height="8" /><rect x="74" y="56" width="8" height="8" />
+    <rect x="42" y="64" width="48" height="8" />
+    <rect x="34" y="72" width="16" height="8" /><rect x="58" y="72" width="16" height="8" /><rect x="82" y="72" width="16" height="8" />
+    <rect x="26" y="80" width="80" height="8" />
+    <rect x="26" y="88" width="8" height="12" /><rect x="42" y="88" width="48" height="8" /><rect x="98" y="88" width="8" height="12" />
+    <rect x="50" y="96" width="12" height="8" /><rect x="70" y="96" width="12" height="8" />
+  </g>
+  <text x="132" y="42" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#ffffff">{html.escape(repo["name"])}</text>
+  {desc_lines}
+  <text x="132" y="138" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#39d353">★ {repo["stargazerCount"]}</text>
+  {lang_svg}
+</svg>
+"""
+
+
+def render_activity(weeks: list[dict], cur_streak: int, best_streak: int, total_year: int) -> str:
+    cells = []
+    for wi, week in enumerate(weeks[-26:]):
+        for di, day in enumerate(week["contributionDays"]):
+            fill = LEVEL_COLORS.get(day["contributionLevel"], "#1b222c")
+            cells.append(f'<rect x="{wi * 15}" y="{di * 15}" width="12" height="12" rx="2" fill="{fill}" />')
+    grid_svg = "\n    ".join(cells)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 250" width="840" height="250">
+  <rect x="1" y="1" width="838" height="248" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; ACTIVITY</text>
+  <g transform="translate(28, 72)">
+    {grid_svg}
+  </g>
+  <text x="488" y="80" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">CURRENT STREAK</text>
+  <text x="488" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{cur_streak} days</text>
+  <text x="488" y="136" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">BEST STREAK</text>
+  <text x="488" y="162" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{best_streak} days</text>
+  <text x="488" y="192" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">THIS YEAR</text>
+  <text x="488" y="218" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">{total_year}</text>
+</svg>
+"""
+
+
+def main() -> None:
+    token = os.environ["GITHUB_TOKEN"]
+    login = os.environ.get("GITHUB_USERNAME", "shashank022002")
+    user = api_request("https://api.github.com/graphql", token, {"query": QUERY, "variables": {"login": login}})["data"]["user"]
+
+    name = user.get("name") or login
+    repos = user["repositories"]["nodes"]
+    top_repos = repos[:4]
+    stars = sum(r["stargazerCount"] for r in repos)
+    langs = list(dict.fromkeys(r["primaryLanguage"]["name"] for r in repos if r.get("primaryLanguage")))
+    contribs = user["contributionsCollection"]
+    cal = contribs["contributionCalendar"]
+    cur_streak, best_streak = compute_streaks(cal["weeks"])
+    commits = fetch_commits(login, token)
+
+    ASSETS.mkdir(exist_ok=True)
+    (ASSETS / "banner.svg").write_text(render_banner(name, commits, langs), encoding="utf-8")
+    (ASSETS / "about.svg").write_text(
+        render_about(name, user.get("bio") or f"Working on {top_repos[0]['name']} right now." if top_repos else "", user["followers"]["totalCount"], user["repositories"]["totalCount"], stars),
+        encoding="utf-8",
+    )
+    (ASSETS / "stats.svg").write_text(
+        render_stats(contribs["totalCommitContributions"], contribs["totalPullRequestContributions"], stars, best_streak),
+        encoding="utf-8",
+    )
+    (ASSETS / "activity.svg").write_text(
+        render_activity(cal["weeks"], cur_streak, best_streak, cal["totalContributions"]),
+        encoding="utf-8",
+    )
+
+    project_links = []
+    for i, repo in enumerate(top_repos):
+        fname = f"project-{i + 1}.svg"
+        (ASSETS / fname).write_text(render_project(repo, i), encoding="utf-8")
+        br = "<br />\n  " if i == 2 else ""
+        project_links.append(f'{br}<a href="{repo["url"]}"><img src="./assets/{fname}" alt="{html.escape(repo["name"])}" width="49%" /></a>')
+
+    readme = f"""<p align="center">
+  <img src="./assets/banner.svg" alt="{html.escape(name)} - Pixel Studio" width="100%" />
+</p>
+
+The monitor scrolls my latest commits; the shelf holds a book for each language I write.
+
+[GitHub](https://github.com/{login})
+
+<p align="center">
+  <img src="./assets/about.svg" alt="About {html.escape(name)}" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/stats.svg" alt="GitHub Stats" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/projects-header.svg" alt="Projects" width="100%" />
+</p>
+
+<p align="center">
+  {"".join(project_links)}
+</p>
+
+<p align="center">
+  <img src="./assets/activity.svg" alt="Activity" width="100%" />
+</p>
+"""
+    (ROOT / "README.md").write_text(readme, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
