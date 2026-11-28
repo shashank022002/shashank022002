@@ -17,7 +17,7 @@ query($login: String!) {
     name
     login
     bio
-    avatarUrl(size: 208)
+    avatarUrl(size: 104)
     followers { totalCount }
     repositories(first: 100, ownerAffiliations: OWNER, isFork: false, orderBy: {field: PUSHED_AT, direction: DESC}) {
       totalCount
