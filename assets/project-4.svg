@@ -1,19 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 160" width="412" height="160">
-  <rect x="1" y="1" width="410" height="158" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
-  <rect x="18" y="32" width="96" height="96" rx="6" fill="#173352" />
-  <g fill="#4b9cf5" shape-rendering="crispEdges">
-    <rect x="42" y="48" width="8" height="8" /><rect x="82" y="48" width="8" height="8" />
-    <rect x="50" y="56" width="8" height="8" /><rect x="74" y="56" width="8" height="8" />
-    <rect x="42" y="64" width="48" height="8" />
-    <rect x="34" y="72" width="16" height="8" /><rect x="58" y="72" width="16" height="8" /><rect x="82" y="72" width="16" height="8" />
-    <rect x="26" y="80" width="80" height="8" />
-    <rect x="26" y="88" width="8" height="12" /><rect x="42" y="88" width="48" height="8" /><rect x="98" y="88" width="8" height="12" />
-    <rect x="50" y="96" width="12" height="8" /><rect x="70" y="96" width="12" height="8" />
-  </g>
-  <text x="132" y="42" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#ffffff">testrepo</text>
-  <text x="132" y="64" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#8b949e">Test repo for Coursera: Tools for</text>
-  <text x="132" y="81" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#8b949e">Data Science</text>
-  <text x="132" y="138" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#39d353">★ 0</text>
-  <circle cx="342" cy="134" r="4.5" fill="#3572A5" />
-  <text x="394" y="138" text-anchor="end" font-family="'Courier New', Consolas, monospace" font-size="11.5" fill="#8b949e">Python</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 166" width="412" height="166">
+  <rect x="1" y="1" width="410" height="164" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  <circle cx="20" cy="18" r="2.5" fill="#484f58" />
+  <text x="29" y="21.5" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">practice-set-project</text>
+  <circle cx="392" cy="18" r="3.5" fill="#39d353" />
+  <line x1="1" y1="33" x2="411" y2="33" stroke="#21262d" stroke-width="1" />
+  <text x="20" y="63" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#ffffff">practice-set-project <tspan fill="#39d353" font-weight="400">_</tspan></text>
+  <text x="20" y="86" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" fill="#8b949e">No description provided.</text>
+  
+  
+  <text x="20" y="150" font-family="'Courier New', Consolas, monospace" font-size="11.5" fill="#39d353">★ 0</text>
+  <text x="64" y="150" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">updated 24d ago</text>
 </svg>

@@ -1,6 +1,6 @@
 """Fetch live GitHub profile data via GraphQL/REST and render profile SVGs."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import base64
 import html
 import json
@@ -26,7 +26,15 @@ query($login: String!) {
         description
         stargazerCount
         url
+        pushedAt
         primaryLanguage { name color }
+        languages(first: 4, orderBy: {field: SIZE, direction: DESC}) {
+          totalSize
+          edges {
+            size
+            node { name color }
+          }
+        }
       }
     }
     contributionsCollection {
@@ -261,41 +269,78 @@ def render_stats(commits: int, prs: int, stars: int, best_streak: int) -> str:
 """
 
 
-def render_project(repo: dict, idx: int) -> str:
-    is_blue = idx % 2 == 1
-    bg = "#173352" if is_blue else "#2d333b"
-    fg = "#4b9cf5" if is_blue else "#8b949e"
-    desc_lines = "\n  ".join(
-        f'<text x="132" y="{64 + i * 17}" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" font-size="12" fill="#8b949e">{html.escape(line)}</text>'
-        for i, line in enumerate(wrap_text(repo.get("description") or "A project in progress."))
+def relative_time(iso_ts: str) -> str:
+    if not iso_ts:
+        return ""
+    dt = datetime.fromisoformat(iso_ts.replace("Z", "+00:00"))
+    days = max(0, (datetime.now(timezone.utc) - dt).days)
+    if days == 0:
+        return "today"
+    if days < 30:
+        return f"{days}d ago"
+    if days < 365:
+        return f"{days // 30}mo ago"
+    return f"{days // 365}y ago"
+
+
+def render_donut(languages: dict | None) -> str:
+    edges = (languages or {}).get("edges") or []
+    total = (languages or {}).get("totalSize") or 0
+    if not edges or total <= 0:
+        return ""
+    r = 22
+    circ = 2 * 3.14159265 * r
+    offset = 0.0
+    arcs = []
+    for edge in edges:
+        frac = edge["size"] / total
+        seg = frac * circ
+        color = html.escape(edge["node"].get("color") or "#3572A5")
+        arcs.append(
+            f'<circle cx="356" cy="94" r="{r}" fill="none" stroke="{color}" stroke-width="6" '
+            f'stroke-dasharray="{seg:.2f} {circ:.2f}" stroke-dashoffset="{-offset:.2f}" '
+            f'transform="rotate(-90 356 94)" />'
+        )
+        offset += seg
+    pct = round(edges[0]["size"] * 100 / total)
+    return (
+        f'<circle cx="356" cy="94" r="{r}" fill="none" stroke="#21262d" stroke-width="6" />\n  '
+        + "\n  ".join(arcs)
+        + f'\n  <text x="356" y="98" text-anchor="middle" font-family="\'Courier New\', Consolas, monospace" font-size="11" font-weight="bold" fill="#ffffff">{pct}%</text>'
     )
-    title = repo["name"][:27] + "…" if len(repo["name"]) > 28 else repo["name"]
+
+
+def render_project(repo: dict, idx: int) -> str:
+    title = repo["name"][:24] + "…" if len(repo["name"]) > 25 else repo["name"]
+    donut_svg = render_donut(repo.get("languages"))
+    wrap_w = 34 if donut_svg else 46
+    desc_lines = "\n  ".join(
+        f'<text x="20" y="{86 + i * 16}" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" font-size="11.5" fill="#8b949e">{html.escape(line)}</text>'
+        for i, line in enumerate(wrap_text(repo.get("description") or "No description provided.", width=wrap_w, max_lines=2))
+    )
     lang = repo.get("primaryLanguage")
     lang_svg = ""
     if lang:
-        color = lang.get("color") or "#3572A5"
-        lname = lang["name"][:18]
-        dot_x = 394 - len(lname) * 7 - 10
+        lname = lang["name"][:14]
+        pill_w = len(lname) * 7 + 18
         lang_svg = (
-            f'<circle cx="{dot_x}" cy="134" r="4.5" fill="{html.escape(color)}" />\n'
-            f'  <text x="394" y="138" text-anchor="end" font-family="\'Courier New\', Consolas, monospace" font-size="11.5" fill="#8b949e">{html.escape(lname)}</text>'
+            f'<rect x="20" y="114" width="{pill_w}" height="18" rx="9" fill="#161d29" stroke="#21262d" stroke-width="1" />\n'
+            f'  <text x="{20 + pill_w / 2:.1f}" y="126.5" text-anchor="middle" font-family="\'Courier New\', Consolas, monospace" font-size="10.5" fill="#8b949e">{html.escape(lname)}</text>'
         )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 160" width="412" height="160">
-  <rect x="1" y="1" width="410" height="158" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
-  <rect x="18" y="32" width="96" height="96" rx="6" fill="{bg}" />
-  <g fill="{fg}" shape-rendering="crispEdges">
-    <rect x="42" y="48" width="8" height="8" /><rect x="82" y="48" width="8" height="8" />
-    <rect x="50" y="56" width="8" height="8" /><rect x="74" y="56" width="8" height="8" />
-    <rect x="42" y="64" width="48" height="8" />
-    <rect x="34" y="72" width="16" height="8" /><rect x="58" y="72" width="16" height="8" /><rect x="82" y="72" width="16" height="8" />
-    <rect x="26" y="80" width="80" height="8" />
-    <rect x="26" y="88" width="8" height="12" /><rect x="42" y="88" width="48" height="8" /><rect x="98" y="88" width="8" height="12" />
-    <rect x="50" y="96" width="12" height="8" /><rect x="70" y="96" width="12" height="8" />
-  </g>
-  <text x="132" y="42" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#ffffff">{html.escape(title)}</text>
+    updated = relative_time(repo.get("pushedAt", ""))
+    dot_color = "#39d353" if updated in ("today",) or updated.endswith("d ago") else "#484f58"
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 166" width="412" height="166">
+  <rect x="1" y="1" width="410" height="164" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  <circle cx="20" cy="18" r="2.5" fill="#484f58" />
+  <text x="29" y="21.5" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">{html.escape(title)}</text>
+  <circle cx="392" cy="18" r="3.5" fill="{dot_color}" />
+  <line x1="1" y1="33" x2="411" y2="33" stroke="#21262d" stroke-width="1" />
+  <text x="20" y="63" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#ffffff">{html.escape(title)} <tspan fill="#39d353" font-weight="400">_</tspan></text>
   {desc_lines}
-  <text x="132" y="138" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#39d353">★ {repo["stargazerCount"]}</text>
   {lang_svg}
+  {donut_svg}
+  <text x="20" y="150" font-family="'Courier New', Consolas, monospace" font-size="11.5" fill="#39d353">★ {repo["stargazerCount"]}</text>
+  <text x="64" y="150" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">updated {html.escape(updated)}</text>
 </svg>
 """
 
