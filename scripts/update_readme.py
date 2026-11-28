@@ -378,13 +378,14 @@ def render_activity(weeks: list[dict], cur_streak: int, best_streak: int, total_
     dx, dy = 10.5, 5.25
     ox, oy = 115.0, 66.0
     blocks = []
+    active_idx = 0
     for wi, week in enumerate(recent):
         for di, day in enumerate(week["contributionDays"]):
             x = ox + (wi - di) * dx
             y = oy + (wi + di) * dy
+            pts = f"{x:.1f},{y:.1f} {x+dx:.1f},{y+dy:.1f} {x:.1f},{y+2*dy:.1f} {x-dx:.1f},{y+dy:.1f}"
             count = day["contributionCount"]
             if count <= 0:
-                pts = f"{x:.1f},{y:.1f} {x+dx:.1f},{y+dy:.1f} {x:.1f},{y+2*dy:.1f} {x-dx:.1f},{y+dy:.1f}"
                 blocks.append(f'<polygon points="{pts}" fill="#1b222c" stroke="#21262d" stroke-width="0.6" />')
                 continue
             h = 6.0 + 40.0 * (count / max_count)
@@ -392,13 +393,27 @@ def render_activity(weeks: list[dict], cur_streak: int, best_streak: int, total_
             top_pts = f"{x:.1f},{y-h:.1f} {x+dx:.1f},{y+dy-h:.1f} {x:.1f},{y+2*dy-h:.1f} {x-dx:.1f},{y+dy-h:.1f}"
             left_pts = f"{x-dx:.1f},{y+dy-h:.1f} {x:.1f},{y+2*dy-h:.1f} {x:.1f},{y+2*dy:.1f} {x-dx:.1f},{y+dy:.1f}"
             right_pts = f"{x:.1f},{y+2*dy-h:.1f} {x+dx:.1f},{y+dy-h:.1f} {x+dx:.1f},{y+dy:.1f} {x:.1f},{y+2*dy:.1f}"
+            delay = 0.25 + active_idx * 0.06
+            active_idx += 1
             blocks.append(
+                f'<polygon points="{pts}" fill="{left_c}" stroke="#21262d" stroke-width="0.6" />'
+                f'<g class="pop" style="transform-origin: {x:.1f}px {y+2*dy:.1f}px; animation-delay: {delay:.2f}s;">'
                 f'<polygon points="{left_pts}" fill="{left_c}" />'
                 f'<polygon points="{right_pts}" fill="{right_c}" />'
                 f'<polygon points="{top_pts}" fill="{top_c}" />'
+                f'</g>'
             )
     grid_svg = "\n    ".join(blocks)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 250" width="840" height="250">
+  <style>
+    @keyframes popUp {{
+      0% {{ transform: scaleY(0); opacity: 0; }}
+      100% {{ transform: scaleY(1); opacity: 1; }}
+    }}
+    .pop {{
+      animation: popUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+  </style>
   <rect x="1" y="1" width="838" height="248" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
   <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; ACTIVITY</text>
   <g>
