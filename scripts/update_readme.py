@@ -287,12 +287,12 @@ def relative_time(iso_ts: str) -> str:
     return f"{days // 365}y ago"
 
 
-def render_donut(languages: dict | None) -> str:
+def render_donut(languages: dict | None, cx: int, cy: int) -> str:
     edges = (languages or {}).get("edges") or []
     total = (languages or {}).get("totalSize") or 0
     if not edges or total <= 0:
         return ""
-    r = 22
+    r = 21
     circ = 2 * 3.14159265 * r
     offset = 0.0
     arcs = []
@@ -301,50 +301,62 @@ def render_donut(languages: dict | None) -> str:
         seg = frac * circ
         color = html.escape(edge["node"].get("color") or "#3572A5")
         arcs.append(
-            f'<circle cx="356" cy="94" r="{r}" fill="none" stroke="{color}" stroke-width="6" '
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{color}" stroke-width="5.5" '
             f'stroke-dasharray="{seg:.2f} {circ:.2f}" stroke-dashoffset="{-offset:.2f}" '
-            f'transform="rotate(-90 356 94)" />'
+            f'transform="rotate(-90 {cx} {cy})" />'
         )
         offset += seg
     pct = round(edges[0]["size"] * 100 / total)
     return (
-        f'<circle cx="356" cy="94" r="{r}" fill="none" stroke="#21262d" stroke-width="6" />\n  '
-        + "\n  ".join(arcs)
-        + f'\n  <text x="356" y="98" text-anchor="middle" font-family="\'Courier New\', Consolas, monospace" font-size="11" font-weight="bold" fill="#ffffff">{pct}%</text>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#21262d" stroke-width="5.5" />\n    '
+        + "\n    ".join(arcs)
+        + f'\n    <text x="{cx}" y="{cy + 4}" text-anchor="middle" font-family="\'Courier New\', Consolas, monospace" font-size="10.5" font-weight="bold" fill="#ffffff">{pct}%</text>'
     )
 
 
-def render_project(repo: dict, idx: int) -> str:
-    title = repo["name"][:24] + "…" if len(repo["name"]) > 25 else repo["name"]
-    donut_svg = render_donut(repo.get("languages"))
-    wrap_w = 34 if donut_svg else 46
-    desc_lines = "\n  ".join(
-        f'<text x="20" y="{86 + i * 16}" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" font-size="11.5" fill="#8b949e">{html.escape(line)}</text>'
-        for i, line in enumerate(wrap_text(repo.get("description") or "No description provided.", width=wrap_w, max_lines=2))
-    )
-    lang = repo.get("primaryLanguage")
-    lang_svg = ""
-    if lang:
-        lname = lang["name"][:14]
-        pill_w = len(lname) * 7 + 18
-        lang_svg = (
-            f'<rect x="20" y="114" width="{pill_w}" height="18" rx="9" fill="#161d29" stroke="#21262d" stroke-width="1" />\n'
-            f'  <text x="{20 + pill_w / 2:.1f}" y="126.5" text-anchor="middle" font-family="\'Courier New\', Consolas, monospace" font-size="10.5" fill="#8b949e">{html.escape(lname)}</text>'
+def render_projects(repos: list[dict]) -> str:
+    cards = []
+    for idx, repo in enumerate(repos[:4]):
+        cx0 = 28 if idx % 2 == 0 else 428
+        cy0 = 64 if idx < 2 else 236
+        title = repo["name"][:23] + "…" if len(repo["name"]) > 24 else repo["name"]
+        donut_svg = render_donut(repo.get("languages"), 334, 90)
+        wrap_w = 32 if donut_svg else 44
+        desc_lines = "\n    ".join(
+            f'<text x="18" y="{82 + i * 16}" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" font-size="11.5" fill="#8b949e">{html.escape(line)}</text>'
+            for i, line in enumerate(wrap_text(repo.get("description") or "No description provided.", width=wrap_w, max_lines=2))
         )
-    updated = relative_time(repo.get("pushedAt", ""))
-    dot_color = "#39d353" if updated in ("today",) or updated.endswith("d ago") else "#484f58"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 166" width="412" height="166">
-  <rect x="1" y="1" width="410" height="164" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
-  <circle cx="20" cy="18" r="2.5" fill="#484f58" />
-  <text x="29" y="21.5" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">{html.escape(title)}</text>
-  <circle cx="392" cy="18" r="3.5" fill="{dot_color}" />
-  <line x1="1" y1="33" x2="411" y2="33" stroke="#21262d" stroke-width="1" />
-  <text x="20" y="63" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#ffffff">{html.escape(title)} <tspan fill="#39d353" font-weight="400">_</tspan></text>
-  {desc_lines}
-  {lang_svg}
-  {donut_svg}
-  <text x="20" y="150" font-family="'Courier New', Consolas, monospace" font-size="11.5" fill="#39d353">★ {repo["stargazerCount"]}</text>
-  <text x="64" y="150" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">updated {html.escape(updated)}</text>
+        lang = repo.get("primaryLanguage")
+        lang_svg = ""
+        if lang:
+            lname = lang["name"][:14]
+            pill_w = len(lname) * 7 + 16
+            lang_svg = (
+                f'<rect x="18" y="108" width="{pill_w}" height="18" rx="9" fill="#161d29" stroke="#21262d" stroke-width="1" />\n    '
+                f'<text x="{18 + pill_w / 2:.1f}" y="120.5" text-anchor="middle" font-family="\'Courier New\', Consolas, monospace" font-size="10.5" fill="#8b949e">{html.escape(lname)}</text>'
+            )
+        updated = relative_time(repo.get("pushedAt", ""))
+        dot_color = "#39d353" if updated == "today" or updated.endswith("d ago") else "#484f58"
+        cards.append(
+            f"""  <g transform="translate({cx0}, {cy0})">
+    <rect x="0" y="0" width="384" height="156" rx="8" fill="#0d1117" stroke="#21262d" stroke-width="1.2" />
+    <circle cx="18" cy="17" r="2.5" fill="#484f58" />
+    <text x="27" y="20.5" font-family="'Courier New', Consolas, monospace" font-size="10.5" fill="#8b949e">{html.escape(title)}</text>
+    <circle cx="366" cy="17" r="3.5" fill="{dot_color}" />
+    <line x1="0" y1="32" x2="384" y2="32" stroke="#21262d" stroke-width="1" />
+    <text x="18" y="60" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.5" font-weight="700" fill="#ffffff">{html.escape(title)} <tspan fill="#39d353" font-weight="400">_</tspan></text>
+    {desc_lines}
+    {lang_svg}
+    {donut_svg}
+    <text x="18" y="142" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#39d353">★ {repo["stargazerCount"]}</text>
+    <text x="60" y="142" font-family="'Courier New', Consolas, monospace" font-size="10.5" fill="#8b949e">updated {html.escape(updated)}</text>
+  </g>"""
+        )
+    cards_svg = "\n".join(cards)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 416" width="840" height="416">
+  <rect x="1" y="1" width="838" height="414" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
+  <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; PROJECTS</text>
+{cards_svg}
 </svg>
 """
 
@@ -404,20 +416,13 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    project_links = []
-    for i, repo in enumerate(top_repos):
-        fname = f"project-{i + 1}.svg"
-        (ASSETS / fname).write_text(render_project(repo, i), encoding="utf-8")
-        br = "<br />\n  " if i == 2 else ""
-        project_links.append(f'{br}<a href="{repo["url"]}"><img src="./assets/{fname}?v={ver}" alt="{html.escape(repo["name"])}" width="49%" /></a>')
+    (ASSETS / "projects.svg").write_text(render_projects(top_repos), encoding="utf-8")
 
     readme = f"""<p align="center">
   <img src="./assets/banner.svg?v={ver}" alt="{html.escape(name)} - Pixel Studio" width="100%" />
 </p>
 
 The monitor scrolls my latest commits; the shelf holds a book for each language I write.
-
-[GitHub](https://github.com/{login})
 
 <p align="center">
   <img src="./assets/about.svg?v={ver}" alt="About {html.escape(name)}" width="100%" />
@@ -428,11 +433,7 @@ The monitor scrolls my latest commits; the shelf holds a book for each language 
 </p>
 
 <p align="center">
-  <img src="./assets/projects-header.svg?v={ver}" alt="Projects" width="100%" />
-</p>
-
-<p align="center">
-  {"".join(project_links)}
+  <img src="./assets/projects.svg?v={ver}" alt="Projects" width="100%" />
 </p>
 
 <p align="center">
