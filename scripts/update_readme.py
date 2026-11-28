@@ -186,12 +186,15 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
         f'<text x="327" y="{117 + i * 14}">{html.escape(line)}</text>'
         for i, line in enumerate(commit_rows[:7])
     )
-    book_palette = ["#d94234", "#3b78d8", "#7c4dff", "#f7d547", "#39d353", "#e86a5e"]
-    book_count = max(1, min(len(languages), 6))
-    books_svg = "\n    ".join(
-        f'<rect x="{652 + i * 26}" y="{116 + (i % 3) * 4}" width="22" height="{44 - (i % 3) * 4}" fill="{book_palette[i]}" />'
-        for i in range(book_count)
-    )
+    book_palette = ["#d94234", "#3b78d8", "#7c4dff", "#f7d547", "#39d353", "#e86a5e", "#f0883e", "#58a6ff", "#a371f7", "#d29922", "#2ea043", "#f778ba"]
+    book_count = max(1, min(len(languages), 12))
+    books = []
+    for i in range(book_count):
+        shelf_y = 160 if i < 6 else 228
+        col = i % 6
+        h = 44 - (i % 3) * 4
+        books.append(f'<rect x="{652 + col * 26}" y="{shelf_y - h}" width="22" height="{h}" fill="{book_palette[i]}" />')
+    books_svg = "\n    ".join(books)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420" shape-rendering="crispEdges">
   <defs>
     <clipPath id="roomClip"><rect x="0" y="0" width="840" height="420" rx="10" /></clipPath>
@@ -470,7 +473,13 @@ def main() -> None:
     name = user.get("name") or login
     repos = user["repositories"]["nodes"]
     stars = sum(r["stargazerCount"] for r in repos)
-    langs = list(dict.fromkeys(r["primaryLanguage"]["name"] for r in repos if r.get("primaryLanguage")))
+    langs = list(
+        dict.fromkeys(
+            e["node"]["name"]
+            for r in repos
+            for e in (r.get("languages") or {}).get("edges") or []
+        )
+    )
     contribs = user["contributionsCollection"]
     total_commits = contribs["totalCommitContributions"] + contribs["restrictedContributionsCount"]
     cal = contribs["contributionCalendar"]
