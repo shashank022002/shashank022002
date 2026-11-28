@@ -1,14 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 166" width="412" height="166">
   <rect x="1" y="1" width="410" height="164" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
   <circle cx="20" cy="18" r="2.5" fill="#484f58" />
-  <text x="29" y="21.5" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">important_algorithm</text>
-  <circle cx="392" cy="18" r="3.5" fill="#484f58" />
+  <text x="29" y="21.5" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">company-chatbot</text>
+  <circle cx="392" cy="18" r="3.5" fill="#39d353" />
   <line x1="1" y1="33" x2="411" y2="33" stroke="#21262d" stroke-width="1" />
-  <text x="20" y="63" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#ffffff">important_algorithm <tspan fill="#39d353" font-weight="400">_</tspan></text>
-  <text x="20" y="86" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" fill="#8b949e">In the repo, I will be posting about some of</text>
-  <text x="20" y="102" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" fill="#8b949e">the most important algorithm from my…</text>
-  
-  
+  <text x="20" y="63" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#ffffff">company-chatbot <tspan fill="#39d353" font-weight="400">_</tspan></text>
+  <text x="20" y="86" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" fill="#8b949e">No description provided.</text>
+  <rect x="20" y="114" width="60" height="18" rx="9" fill="#161d29" stroke="#21262d" stroke-width="1" />
+  <text x="50.0" y="126.5" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="10.5" fill="#8b949e">Python</text>
+  <circle cx="356" cy="94" r="22" fill="none" stroke="#21262d" stroke-width="6" />
+  <circle cx="356" cy="94" r="22" fill="none" stroke="#3572A5" stroke-width="6" stroke-dasharray="94.65 138.23" stroke-dashoffset="-0.00" transform="rotate(-90 356 94)" />
+  <circle cx="356" cy="94" r="22" fill="none" stroke="#f1e05a" stroke-width="6" stroke-dasharray="22.81 138.23" stroke-dashoffset="-94.65" transform="rotate(-90 356 94)" />
+  <circle cx="356" cy="94" r="22" fill="none" stroke="#663399" stroke-width="6" stroke-dasharray="10.61 138.23" stroke-dashoffset="-117.45" transform="rotate(-90 356 94)" />
+  <circle cx="356" cy="94" r="22" fill="none" stroke="#e34c26" stroke-width="6" stroke-dasharray="10.01 138.23" stroke-dashoffset="-128.07" transform="rotate(-90 356 94)" />
+  <text x="356" y="98" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="11" font-weight="bold" fill="#ffffff">68%</text>
   <text x="20" y="150" font-family="'Courier New', Consolas, monospace" font-size="11.5" fill="#39d353">★ 0</text>
-  <text x="64" y="150" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">updated 3y ago</text>
+  <text x="64" y="150" font-family="'Courier New', Consolas, monospace" font-size="11" fill="#8b949e">updated 13d ago</text>
 </svg>

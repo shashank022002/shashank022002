@@ -35,6 +35,18 @@ query($login: String!) {
             node { name color }
           }
         }
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              history(first: 4) {
+                nodes {
+                  messageHeadline
+                  committedDate
+                }
+              }
+            }
+          }
+        }
       }
     }
     contributionsCollection {
@@ -88,23 +100,15 @@ def fetch_avatar_data_uri(url: str) -> str:
         return f"data:{ctype};base64,{b64}"
 
 
-def fetch_commits(login: str, token: str) -> list[str]:
-    try:
-        events = api_request(f"https://api.github.com/users/{login}/events/public?per_page=30", token)
-    except Exception:
-        return []
-    lines = []
-    for ev in events:
-        if ev.get("type") != "PushEvent":
-            continue
-        repo = ev.get("repo", {}).get("name", "").split("/")[-1]
-        for commit in ev.get("payload", {}).get("commits", []):
-            msg = commit.get("message", "").splitlines()[0]
-            text = f"{repo}: {msg}"
-            lines.append(text[:32] + "…" if len(text) > 33 else text)
-            if len(lines) >= 7:
-                return lines
-    return lines
+def extract_commits(repos: list[dict]) -> list[str]:
+    entries = []
+    for repo in repos[:6]:
+        target = (repo.get("defaultBranchRef") or {}).get("target") or {}
+        for c in (target.get("history") or {}).get("nodes") or []:
+            text = f"{repo['name']}: {c['messageHeadline']}"
+            entries.append((c["committedDate"], text[:32] + "…" if len(text) > 33 else text))
+    entries.sort(key=lambda x: x[0], reverse=True)
+    return [line for _, line in entries[:7]]
 
 
 def compute_streaks(weeks: list[dict]) -> tuple[int, int]:
@@ -381,8 +385,9 @@ def main() -> None:
     contribs = user["contributionsCollection"]
     cal = contribs["contributionCalendar"]
     cur_streak, best_streak = compute_streaks(cal["weeks"])
-    commits = fetch_commits(login, token)
+    commits = extract_commits(repos)
     avatar_uri = fetch_avatar_data_uri(user.get("avatarUrl", ""))
+    ver = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
     ASSETS.mkdir(exist_ok=True)
     (ASSETS / "banner.svg").write_text(render_banner(name, commits, langs), encoding="utf-8")
@@ -404,10 +409,10 @@ def main() -> None:
         fname = f"project-{i + 1}.svg"
         (ASSETS / fname).write_text(render_project(repo, i), encoding="utf-8")
         br = "<br />\n  " if i == 2 else ""
-        project_links.append(f'{br}<a href="{repo["url"]}"><img src="./assets/{fname}" alt="{html.escape(repo["name"])}" width="49%" /></a>')
+        project_links.append(f'{br}<a href="{repo["url"]}"><img src="./assets/{fname}?v={ver}" alt="{html.escape(repo["name"])}" width="49%" /></a>')
 
     readme = f"""<p align="center">
-  <img src="./assets/banner.svg" alt="{html.escape(name)} - Pixel Studio" width="100%" />
+  <img src="./assets/banner.svg?v={ver}" alt="{html.escape(name)} - Pixel Studio" width="100%" />
 </p>
 
 The monitor scrolls my latest commits; the shelf holds a book for each language I write.
@@ -415,15 +420,15 @@ The monitor scrolls my latest commits; the shelf holds a book for each language 
 [GitHub](https://github.com/{login})
 
 <p align="center">
-  <img src="./assets/about.svg" alt="About {html.escape(name)}" width="100%" />
+  <img src="./assets/about.svg?v={ver}" alt="About {html.escape(name)}" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./assets/stats.svg" alt="GitHub Stats" width="100%" />
+  <img src="./assets/stats.svg?v={ver}" alt="GitHub Stats" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./assets/projects-header.svg" alt="Projects" width="100%" />
+  <img src="./assets/projects-header.svg?v={ver}" alt="Projects" width="100%" />
 </p>
 
 <p align="center">
@@ -431,7 +436,7 @@ The monitor scrolls my latest commits; the shelf holds a book for each language 
 </p>
 
 <p align="center">
-  <img src="./assets/activity.svg" alt="Activity" width="100%" />
+  <img src="./assets/activity.svg?v={ver}" alt="Activity" width="100%" />
 </p>
 """
     (ROOT / "README.md").write_text(readme, encoding="utf-8")
