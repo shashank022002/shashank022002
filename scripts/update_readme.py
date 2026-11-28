@@ -1,6 +1,7 @@
 """Fetch live GitHub profile data via GraphQL/REST and render profile SVGs."""
 
 from datetime import date, timedelta
+import base64
 import html
 import json
 import os
@@ -16,6 +17,7 @@ query($login: String!) {
     name
     login
     bio
+    avatarUrl(size: 208)
     followers { totalCount }
     repositories(first: 100, ownerAffiliations: OWNER, isFork: false, orderBy: {field: PUSHED_AT, direction: DESC}) {
       totalCount
@@ -66,6 +68,16 @@ def api_request(url: str, token: str, payload: dict | None = None) -> dict | lis
     req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_avatar_data_uri(url: str) -> str:
+    if not url:
+        return ""
+    req = urllib.request.Request(url, headers={"User-Agent": "profile-readme-updater"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        ctype = resp.headers.get_content_type() or "image/png"
+        b64 = base64.b64encode(resp.read()).decode("ascii")
+        return f"data:{ctype};base64,{b64}"
 
 
 def fetch_commits(login: str, token: str) -> list[str]:
@@ -211,8 +223,13 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
 """
 
 
-def render_about(name: str, bio: str, followers: int, repo_count: int, stars: int) -> str:
+def render_about(name: str, bio: str, followers: int, repo_count: int, stars: int, avatar_uri: str) -> str:
     safe_bio = bio[:77] + "…" if len(bio) > 78 else bio
+    avatar_svg = (
+        f'<image x="701" y="45" width="104" height="104" href="{avatar_uri}" preserveAspectRatio="xMidYMid slice" />'
+        if avatar_uri
+        else '<rect x="701" y="45" width="104" height="104" fill="#1b1448" />'
+    )
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 190" width="840" height="190">
   <rect x="1" y="1" width="838" height="188" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
   <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; ABOUT</text>
@@ -220,23 +237,7 @@ def render_about(name: str, bio: str, followers: int, repo_count: int, stars: in
   <text x="28" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#c9d1d9">{html.escape(safe_bio)}</text>
   <text x="28" y="156" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#8b949e">{followers} followers  ·  {repo_count} repositories  ·  ★ {stars} stars</text>
   <rect x="698" y="42" width="110" height="110" fill="#ffffff" />
-  <rect x="701" y="45" width="104" height="104" fill="#1b1448" />
-  <g shape-rendering="crispEdges">
-    <rect x="716" y="56" width="74" height="84" fill="#2c2266" />
-    <rect x="726" y="64" width="54" height="58" fill="#4f3b2b" />
-    <rect x="718" y="84" width="10" height="18" fill="#5e4633" />
-    <rect x="778" y="84" width="10" height="18" fill="#5e4633" />
-    <rect x="734" y="72" width="38" height="24" fill="#7a5c43" />
-    <rect x="736" y="96" width="34" height="24" fill="#c99b72" />
-    <rect x="738" y="82" width="10" height="8" fill="#111111" />
-    <rect x="758" y="82" width="10" height="8" fill="#111111" />
-    <rect x="741" y="84" width="4" height="4" fill="#ffffff" />
-    <rect x="761" y="84" width="4" height="4" fill="#ffffff" />
-    <rect x="732" y="92" width="12" height="14" fill="#2f6fed" opacity="0.75" />
-    <rect x="744" y="108" width="18" height="4" fill="#3a281c" />
-    <rect x="722" y="122" width="62" height="27" fill="#3b2b1e" />
-    <rect x="736" y="122" width="34" height="27" fill="#523d2c" />
-  </g>
+  {avatar_svg}
 </svg>
 """
 
@@ -336,11 +337,12 @@ def main() -> None:
     cal = contribs["contributionCalendar"]
     cur_streak, best_streak = compute_streaks(cal["weeks"])
     commits = fetch_commits(login, token)
+    avatar_uri = fetch_avatar_data_uri(user.get("avatarUrl", ""))
 
     ASSETS.mkdir(exist_ok=True)
     (ASSETS / "banner.svg").write_text(render_banner(name, commits, langs), encoding="utf-8")
     (ASSETS / "about.svg").write_text(
-        render_about(name, user.get("bio") or f"Working on {top_repos[0]['name']} right now." if top_repos else "", user["followers"]["totalCount"], user["repositories"]["totalCount"], stars),
+        render_about(name, user.get("bio") or f"Working on {top_repos[0]['name']} right now." if top_repos else "", user["followers"]["totalCount"], user["repositories"]["totalCount"], stars, avatar_uri),
         encoding="utf-8",
     )
     (ASSETS / "stats.svg").write_text(
