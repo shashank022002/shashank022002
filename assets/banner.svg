@@ -32,12 +32,13 @@
     <text x="427" y="52" text-anchor="middle" dominant-baseline="central" font-family="'Courier New', Consolas, monospace" font-size="28" font-weight="bold" letter-spacing="2" fill="#1b1815">SHASHANK GUPTA</text>
     <circle cx="732" cy="60" r="27" fill="#0d1117" />
     <circle cx="732" cy="60" r="23" fill="#f5ecd7" />
-    <line x1="732" y1="60" x2="730.3" y2="72.9" stroke="#1b1815" stroke-width="3" stroke-linecap="round" />
-    <line x1="732" y1="60" x2="750.0" y2="60.0" stroke="#1b1815" stroke-width="2" stroke-linecap="round" />
+    <line x1="732" y1="60" x2="729.9" y2="72.8" stroke="#1b1815" stroke-width="3" stroke-linecap="round" />
+    <line x1="732" y1="60" x2="748.4" y2="67.3" stroke="#1b1815" stroke-width="2" stroke-linecap="round" />
     <rect x="646" y="160" width="168" height="12" fill="#6c4932" />
     <rect x="646" y="228" width="168" height="12" fill="#6c4932" />
     <rect x="652" y="116" width="22" height="44" fill="#d94234" />
     <rect x="678" y="120" width="22" height="40" fill="#3b78d8" />
+    <rect x="704" y="124" width="22" height="36" fill="#7c4dff" />
     <polygon points="240,248 258,142 320,142 338,248" fill="#2c3340" opacity="0.55" />
     <rect x="268" y="124" width="42" height="18" fill="#e6c24c" />
     <rect x="285" y="142" width="8" height="106" fill="#2c3340" />
@@ -50,12 +51,12 @@
     <rect x="380" y="242" width="94" height="6" fill="#5c667a" />
     <g clip-path="url(#screenClip)" font-family="'Courier New', Consolas, monospace" font-size="9.5" fill="#5fd98a">
       <text x="327" y="117">shashank022002: chore: update wo…</text>
-      <text x="327" y="131">shashank022002: chore: update li…</text>
-      <text x="327" y="145">shashank022002: chore: update wo…</text>
-      <text x="327" y="159">shashank022002: chore: update li…</text>
-      <text x="327" y="173">industrial_copilot: feat: add Fa…</text>
-      <text x="327" y="187">industrial_copilot: feat: added …</text>
-      <text x="327" y="201">industrial_copilot: docs: update…</text>
+      <text x="327" y="131">shashank022002: chore: update wo…</text>
+      <text x="327" y="145">shashank022002: feat: add active…</text>
+      <text x="327" y="159">shashank022002: feat: animate 3D…</text>
+      <text x="327" y="173">shashank022002: fix: center name…</text>
+      <text x="327" y="187">shashank022002: feat: render 3D …</text>
+      <text x="327" y="201">shashank022002: feat: box &gt; PROJ…</text>
       <text x="327" y="216" fill="#9be9a8">$ git log --oneline</text>
     </g>
     <rect x="530" y="220" width="24" height="28" fill="#e6e1d6" />

@@ -40,7 +40,7 @@ query($login: String!) {
         defaultBranchRef {
           target {
             ... on Commit {
-              history(first: 4) {
+              history(first: 15) {
                 nodes {
                   messageHeadline
                   committedDate
@@ -108,7 +108,10 @@ def extract_commits(repos: list[dict]) -> list[str]:
     for repo in repos[:6]:
         target = (repo.get("defaultBranchRef") or {}).get("target") or {}
         for c in (target.get("history") or {}).get("nodes") or []:
-            text = f"{repo['name']}: {c['messageHeadline']}"
+            msg = c["messageHeadline"]
+            if msg.startswith("chore: update live GitHub profile stats"):
+                continue
+            text = f"{repo['name']}: {msg}"
             entries.append((c["committedDate"], text[:32] + "…" if len(text) > 33 else text))
     entries.sort(key=lambda x: x[0], reverse=True)
     return [line for _, line in entries[:7]]
