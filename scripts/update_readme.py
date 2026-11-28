@@ -80,7 +80,8 @@ def fetch_commits(login: str, token: str) -> list[str]:
         repo = ev.get("repo", {}).get("name", "").split("/")[-1]
         for commit in ev.get("payload", {}).get("commits", []):
             msg = commit.get("message", "").splitlines()[0]
-            lines.append(f"{repo}: {msg}"[:42])
+            text = f"{repo}: {msg}"
+            lines.append(text[:32] + "…" if len(text) > 33 else text)
             if len(lines) >= 7:
                 return lines
     return lines
@@ -108,17 +109,19 @@ def compute_streaks(weeks: list[dict]) -> tuple[int, int]:
     return current, best
 
 
-def wrap_text(text: str, width: int = 36, max_lines: int = 3) -> list[str]:
+def wrap_text(text: str, width: int = 34, max_lines: int = 3) -> list[str]:
     words = (text or "A project in progress.").split()
     lines, cur = [], ""
     for w in words:
+        w = w[: width - 1] + "…" if len(w) > width else w
         if len(cur) + len(w) + (1 if cur else 0) <= width:
             cur = f"{cur} {w}".strip()
         else:
             lines.append(cur)
             cur = w
             if len(lines) == max_lines:
-                break
+                lines[-1] = lines[-1][: width - 1] + "…"
+                return lines
     if cur and len(lines) < max_lines:
         lines.append(cur)
     return lines[:max_lines]
@@ -139,6 +142,7 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420" shape-rendering="crispEdges">
   <defs>
     <clipPath id="roomClip"><rect x="0" y="0" width="840" height="420" rx="10" /></clipPath>
+    <clipPath id="screenClip"><rect x="320" y="104" width="214" height="118" /></clipPath>
     <pattern id="wallpaper" width="40" height="420" patternUnits="userSpaceOnUse">
       <rect x="0" y="0" width="20" height="420" fill="#182032" />
       <rect x="20" y="0" width="20" height="420" fill="#1d263b" />
@@ -188,7 +192,7 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
     <rect x="320" y="104" width="214" height="118" fill="#0d161b" />
     <rect x="412" y="230" width="30" height="14" fill="#4b5466" />
     <rect x="380" y="242" width="94" height="6" fill="#5c667a" />
-    <g font-family="'Courier New', Consolas, monospace" font-size="9.5" fill="#5fd98a">
+    <g clip-path="url(#screenClip)" font-family="'Courier New', Consolas, monospace" font-size="9.5" fill="#5fd98a">
       {commit_svg}
       <text x="327" y="216" fill="#9be9a8">$ git log --oneline</text>
     </g>
@@ -208,11 +212,12 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
 
 
 def render_about(name: str, bio: str, followers: int, repo_count: int, stars: int) -> str:
+    safe_bio = bio[:77] + "…" if len(bio) > 78 else bio
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 190" width="840" height="190">
   <rect x="1" y="1" width="838" height="188" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
   <text x="28" y="42" font-family="'Courier New', Consolas, monospace" font-size="15" font-weight="bold" letter-spacing="1.5" fill="#39d353">&gt; ABOUT</text>
-  <text x="28" y="84" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="800" fill="#ffffff">{html.escape(name)}</text>
-  <text x="28" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#c9d1d9">{html.escape(bio)}</text>
+  <text x="28" y="84" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="800" fill="#ffffff">{html.escape(name[:32])}</text>
+  <text x="28" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#c9d1d9">{html.escape(safe_bio)}</text>
   <text x="28" y="156" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#8b949e">{followers} followers  ·  {repo_count} repositories  ·  ★ {stars} stars</text>
   <rect x="698" y="42" width="110" height="110" fill="#ffffff" />
   <rect x="701" y="45" width="104" height="104" fill="#1b1448" />
@@ -263,13 +268,16 @@ def render_project(repo: dict, idx: int) -> str:
         f'<text x="132" y="{64 + i * 17}" font-family="system-ui, -apple-system, \'Segoe UI\', sans-serif" font-size="12" fill="#8b949e">{html.escape(line)}</text>'
         for i, line in enumerate(wrap_text(repo.get("description") or "A project in progress."))
     )
+    title = repo["name"][:27] + "…" if len(repo["name"]) > 28 else repo["name"]
     lang = repo.get("primaryLanguage")
     lang_svg = ""
     if lang:
         color = lang.get("color") or "#3572A5"
+        lname = lang["name"][:18]
+        dot_x = 394 - len(lname) * 7 - 10
         lang_svg = (
-            f'<circle cx="338" cy="134" r="4.5" fill="{html.escape(color)}" />\n'
-            f'  <text x="348" y="138" font-family="\'Courier New\', Consolas, monospace" font-size="11.5" fill="#8b949e">{html.escape(lang["name"])}</text>'
+            f'<circle cx="{dot_x}" cy="134" r="4.5" fill="{html.escape(color)}" />\n'
+            f'  <text x="394" y="138" text-anchor="end" font-family="\'Courier New\', Consolas, monospace" font-size="11.5" fill="#8b949e">{html.escape(lname)}</text>'
         )
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 160" width="412" height="160">
   <rect x="1" y="1" width="410" height="158" rx="10" fill="#11161f" stroke="#21262d" stroke-width="1.5" />
@@ -283,7 +291,7 @@ def render_project(repo: dict, idx: int) -> str:
     <rect x="26" y="88" width="8" height="12" /><rect x="42" y="88" width="48" height="8" /><rect x="98" y="88" width="8" height="12" />
     <rect x="50" y="96" width="12" height="8" /><rect x="70" y="96" width="12" height="8" />
   </g>
-  <text x="132" y="42" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#ffffff">{html.escape(repo["name"])}</text>
+  <text x="132" y="42" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#ffffff">{html.escape(title)}</text>
   {desc_lines}
   <text x="132" y="138" font-family="'Courier New', Consolas, monospace" font-size="12" fill="#39d353">★ {repo["stargazerCount"]}</text>
   {lang_svg}

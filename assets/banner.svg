@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420" shape-rendering="crispEdges">
   <defs>
     <clipPath id="roomClip"><rect x="0" y="0" width="840" height="420" rx="10" /></clipPath>
+    <clipPath id="screenClip"><rect x="320" y="104" width="214" height="118" /></clipPath>
     <pattern id="wallpaper" width="40" height="420" patternUnits="userSpaceOnUse">
       <rect x="0" y="0" width="20" height="420" fill="#182032" />
       <rect x="20" y="0" width="20" height="420" fill="#1d263b" />
@@ -51,7 +52,7 @@
     <rect x="320" y="104" width="214" height="118" fill="#0d161b" />
     <rect x="412" y="230" width="30" height="14" fill="#4b5466" />
     <rect x="380" y="242" width="94" height="6" fill="#5c667a" />
-    <g font-family="'Courier New', Consolas, monospace" font-size="9.5" fill="#5fd98a">
+    <g clip-path="url(#screenClip)" font-family="'Courier New', Consolas, monospace" font-size="9.5" fill="#5fd98a">
       <text x="327" y="117">$ git status: clean</text>
       <text x="327" y="216" fill="#9be9a8">$ git log --oneline</text>
     </g>
