@@ -197,8 +197,8 @@ def render_banner(name: str, commits: list[str], languages: list[str]) -> str:
     <rect x="163" y="236" width="28" height="12" fill="#329932" />
     <rect x="163" y="264" width="28" height="12" fill="#329932" />
     <rect x="148" y="220" width="14" height="10" fill="#3fb950" />
-    <rect x="240" y="38" width="340" height="44" fill="#f5ecd7" stroke="#0d1117" stroke-width="3" />
-    <text x="410" y="69" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="28" font-weight="bold" letter-spacing="2" fill="#1b1815">{html.escape(name.upper())}</text>
+    <rect x="257" y="30" width="340" height="44" fill="#f5ecd7" stroke="#0d1117" stroke-width="3" />
+    <text x="427" y="52" text-anchor="middle" dominant-baseline="central" font-family="'Courier New', Consolas, monospace" font-size="28" font-weight="bold" letter-spacing="2" fill="#1b1815">{html.escape(name.upper())}</text>
     <circle cx="732" cy="60" r="27" fill="#0d1117" />
     <circle cx="732" cy="60" r="23" fill="#f5ecd7" />
     <line x1="732" y1="60" x2="720" y2="50" stroke="#1b1815" stroke-width="3" />
