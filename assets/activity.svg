@@ -188,9 +188,10 @@
     <polygon points="304.0,223.5 314.5,228.8 304.0,234.0 293.5,228.8" fill="#39d353" stroke="#21262d" stroke-width="0.6" /><g class="pop" style="transform-origin: 304.0px 234.0px; animation-delay: 1.21s;"><polygon points="293.5,191.8 304.0,197.0 304.0,234.0 293.5,228.8" fill="#39d353" /><polygon points="304.0,197.0 314.5,191.8 314.5,228.8 304.0,234.0" fill="#239a3b" /><polygon points="304.0,186.5 314.5,191.8 304.0,197.0 293.5,191.8" fill="#56e86f" /></g>
     <polygon points="377.5,197.2 388.0,202.5 377.5,207.8 367.0,202.5" fill="#006d32" stroke="#21262d" stroke-width="0.6" /><g class="pop" style="transform-origin: 377.5px 207.8px; animation-delay: 1.27s;"><polygon points="367.0,186.2 377.5,191.4 377.5,207.8 367.0,202.5" fill="#006d32" /><polygon points="377.5,191.4 388.0,186.2 388.0,202.5 377.5,207.8" fill="#004c23" /><polygon points="377.5,180.9 388.0,186.2 377.5,191.4 367.0,186.2" fill="#26a641" /></g>
     <polygon points="367.0,202.5 377.5,207.8 367.0,213.0 356.5,207.8" fill="#1b222c" stroke="#21262d" stroke-width="0.6" />
+    <polygon points="356.5,207.8 367.0,213.0 356.5,218.2 346.0,213.0" fill="#1b222c" stroke="#21262d" stroke-width="0.6" />
   </g>
   <text x="488" y="80" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">CURRENT STREAK</text>
-  <text x="488" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">4 days</text>
+  <text x="488" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">0 days</text>
   <text x="488" y="138" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">BEST STREAK</text>
   <text x="488" y="164" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#ffffff">4 days</text>
   <text x="488" y="196" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#8b949e">THIS YEAR</text>
