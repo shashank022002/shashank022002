@@ -1,21 +1,21 @@
 <p align="center">
-  <img src="./assets/banner.svg?v=20261203100634" alt="Shashank Gupta - Pixel Studio" width="100%" />
+  <img src="./assets/banner.svg?v=20261204070940" alt="Shashank Gupta - Pixel Studio" width="100%" />
 </p>
 
 The monitor scrolls my latest commits; the shelf holds a book for each language I write.
 
 <p align="center">
-  <img src="./assets/about.svg?v=20261203100634" alt="About Shashank Gupta" width="100%" />
+  <img src="./assets/about.svg?v=20261204070940" alt="About Shashank Gupta" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./assets/stats.svg?v=20261203100634" alt="GitHub Stats" width="100%" />
+  <img src="./assets/stats.svg?v=20261204070940" alt="GitHub Stats" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./assets/projects.svg?v=20261203100634" alt="Projects" width="100%" />
+  <img src="./assets/projects.svg?v=20261204070940" alt="Projects" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./assets/activity.svg?v=20261203100634" alt="Activity" width="100%" />
+  <img src="./assets/activity.svg?v=20261204070940" alt="Activity" width="100%" />
 </p>
